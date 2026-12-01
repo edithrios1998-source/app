@@ -9,6 +9,7 @@ getConfig().then((c) => {
   $('#wa-hero').innerHTML = `<a class="btn wa big" href="${esc(href)}" target="_blank" rel="noopener">${WA_ICON} Comprar por WhatsApp</a>
     <span class="wa-num">o escríbenos al <b>+${esc(waDigits(c.whatsapp))}</b></span>`;
   setWhatsAppText('Hola');
+  $('#wa-hero').insertAdjacentHTML('beforeend', `<div class="hero-qr"><img src="/qr/whatsapp.svg" alt="Código QR para abrir el chat de WhatsApp de VuelaLatino" width="150" height="150"><span>Escanea con tu celular</span></div>`);
 }).catch(() => {});
 
 // Logotipos de las aerolíneas

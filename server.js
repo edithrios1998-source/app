@@ -2,6 +2,7 @@ try { process.loadEnvFile('.env'); } catch (_) { /* .env es opcional */ }
 
 const path = require('path');
 const fs = require('fs');
+const QRCode = require('qrcode');
 const crypto = require('crypto');
 const express = require('express');
 const cookieSession = require('cookie-session');
@@ -1174,6 +1175,19 @@ app.post('/api/whatsapp/webhook', (req, res) => {
   res.sendStatus(200);
   bot.handleWebhook(body);
 });
+
+// Código QR que abre el chat de WhatsApp de la agencia con "Hola" escrito (para el sitio, carteles o impresos).
+// /qr/whatsapp.svg o /qr/whatsapp.png (?descargar=1 para bajarlo). 404 si aún no hay número.
+app.get(/^\/qr\/whatsapp\.(svg|png)$/, wrap(async (req, res) => {
+  const num = String((await getSettings()).whatsapp || '').replace(/\D/g, '');
+  if (!num) return res.status(404).type('text/plain').send('Aún no hay número de WhatsApp.');
+  const link = 'https://wa.me/' + num + '?text=' + encodeURIComponent('Hola');
+  const opts = { errorCorrectionLevel: 'M', margin: 2, color: { dark: '#0b1430', light: '#ffffff' } };
+  res.set('Cache-Control', 'no-cache');
+  if (req.query.descargar) res.attachment('vuelalatino-whatsapp-qr.' + req.params[0]);
+  if (req.params[0] === 'svg') return res.type('image/svg+xml').send(await QRCode.toString(link, { ...opts, type: 'svg' }));
+  res.type('image/png').send(await QRCode.toBuffer(link, { ...opts, width: 1024 }));
+}));
 
 // Mensajes entrantes por Twilio ("A message comes in" del número de WhatsApp). Se valida la firma X-Twilio-Signature
 // con la URL pública exacta y se responde con TwiML vacío; el bot contesta por la API.
