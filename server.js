@@ -285,7 +285,7 @@ app.get('/api/airlines', wrap(async (req, res) => {
     query('SELECT DISTINCT airline FROM routes WHERE active = TRUE'),
   ]);
   const sell = new Set(withRoutes.map((r) => r.airline));
-  const logoOf = (c) => { for (const ext of ['svg', 'png', 'webp']) { if (/^[A-Z0-9]{2,3}$/.test(c) && fs.existsSync(path.join(__dirname, 'public', 'img', 'aerolineas', `${c}.${ext}`))) return `/img/aerolineas/${c}.${ext}`; } return null; };
+  const logoOf = (c) => { for (const ext of ['svg', 'png', 'webp', 'jpg']) { if (/^[A-Z0-9]{2,3}$/.test(c) && fs.existsSync(path.join(__dirname, 'public', 'img', 'aerolineas', `${c}.${ext}`))) return `/img/aerolineas/${c}.${ext}`; } return null; };
   res.json(rows.map((a) => ({ code: a.code, name: a.name, color: a.color, country: a.country || '', has_flights: sell.has(a.code), logo: logoOf(a.code) })));
 }));
 
