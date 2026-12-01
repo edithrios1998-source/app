@@ -89,7 +89,7 @@ function createBot(d) {
     return wa.text(to, `${body}\n\nDestinos: ${dests.map(airportTxt).join(', ')}.`);
   }
   const askDate = (to, data) => wa.text(to, `📅 *${data.fromCity} → ${data.toCity}*\n¿Qué día quieres viajar? Escribe la fecha, por ejemplo *15/01* o *15/01/2027* (también *hoy* o *mañana*).`);
-  const askPax = (to) => wa.buttons(to, '👥 *¿Cuántos pasajeros?* Toca una opción o escribe el número (máximo ' + d.MAX_PAX + ').',
+  const askPax = (to) => wa.buttons(to, '👥 *¿Cuántos pasajeros?* Elige una opción o escribe el número (máximo ' + d.MAX_PAX + ').',
     [{ id: 'pax:1', title: '1 pasajero' }, { id: 'pax:2', title: '2 pasajeros' }, { id: 'pax:3', title: '3 pasajeros' }]);
 
   async function showFlights(to, data, phone) {
@@ -99,7 +99,7 @@ function createBot(d) {
     if (!r.flights.length) {
       if (r.next_dates.length) {
         await saveSession(phone, 'date', data);
-        return wa.buttons(to, `😕 No hay vuelos con lugar el *${day(data.date, { weekday: 'long', day: 'numeric', month: 'long' })}*. Estas fechas sí tienen vuelo; toca una o escribe otra fecha:`,
+        return wa.buttons(to, `😕 No hay vuelos con lugar el *${day(data.date, { weekday: 'long', day: 'numeric', month: 'long' })}*. Estas fechas sí tienen vuelo; elige una o escribe otra fecha:`,
           r.next_dates.map((x) => ({ id: 'date:' + x, title: day(x) })));
       }
       await saveSession(phone, 'date', data);
@@ -156,7 +156,7 @@ function createBot(d) {
     if (id === 'menu:reserva' || (state === 'menu' && /reserva|codigo/.test(nt))) { await saveSession(phone, 'lk_code', {}); return wa.text(to, '🔎 Escribe tu *código de reserva* (6 caracteres, ej. K9MG5S).'); }
     if (id === 'menu:ayuda' || /^ayuda|^help/.test(nt)) {
       await saveSession(phone, 'menu', {});
-      return wa.text(to, `ℹ️ *Ayuda*\n• Escribe *menú* en cualquier momento para empezar de nuevo.\n• Escribe *cancelar* para dejar lo que estés haciendo.\n• También puedes reservar en ${d.baseUrl()}\n• Cambios, cancelaciones o reembolsos: vuelalatino@yahoo.com con tu código de reserva.`);
+      return wa.text(to, `ℹ️ *Ayuda*\n• Escribe *menú* en cualquier momento para empezar de nuevo.\n• Escribe *cancelar* para dejar lo que estés haciendo.\n• Consulta e imprime tu reserva en ${d.baseUrl()}/reserva\n• Cambios, cancelaciones o reembolsos: vuelalatino@yahoo.com con tu código de reserva.`);
     }
     if (id.startsWith('pay:')) {
       const code = id.slice(4);
@@ -212,7 +212,7 @@ function createBot(d) {
 
       case 'flight': {
         const f = (data.flights || []).find((x) => id === 'fl:' + x.route_id) || (data.flights || []).find((x) => t && (norm(x.flight_no) === nt || x.dep === t));
-        if (!f) return wa.text(to, 'Toca *Ver vuelos* y elige uno de la lista, o escribe *menú* para empezar de nuevo.');
+        if (!f) return wa.text(to, 'Elige uno de los vuelos de la lista, o escribe *menú* para empezar de nuevo.', { keep: true });
         data.flight = f; data.intl = f.intl;
         delete data.flights;
         await saveSession(phone, 'fare', data);
@@ -222,7 +222,7 @@ function createBot(d) {
       case 'fare': {
         const code = id.startsWith('fare:') ? id.slice(5) : (data.flight.fares.find((x) => norm(x.name) === nt) || {}).code;
         const fare = data.flight.fares.find((x) => x.code === code);
-        if (!fare) return wa.text(to, 'Elige una tarifa con los botones: Básica, Clásica o Flexible.');
+        if (!fare) return wa.text(to, 'Elige una de las tarifas: Básica, Clásica o Flexible.', { keep: true });
         data.fare = fare; data.passengers = []; data.cur = {};
         await saveSession(phone, 'paxdata', data);
         if (data.intl) await wa.text(to, '🛂 Es un vuelo internacional: cada pasajero necesita *pasaporte* vigente.');
@@ -247,7 +247,7 @@ function createBot(d) {
           if (data.intl) p.doc_type = 'Pasaporte';
         } else if (step === 'doc_type') {
           const k = id.startsWith('doc:') ? Number(id.slice(4)) : d.DOC_TYPES.findIndex((x) => norm(x) === nt);
-          if (!(k >= 0 && k < d.DOC_TYPES.length)) return wa.text(to, 'Toca *Elegir documento* y elige uno de la lista.');
+          if (!(k >= 0 && k < d.DOC_TYPES.length)) return wa.text(to, 'Elige el tipo de documento de la lista.', { keep: true });
           p.doc_type = d.DOC_TYPES[k];
         } else if (step === 'doc_number') {
           const v = t.replace(/\s+/g, '').toUpperCase().slice(0, 30);
@@ -315,34 +315,51 @@ function createBot(d) {
     }
   }
 
-  // Procesa el aviso de Meta (POST del webhook). Responde rápido y procesa en orden por número.
+  // Recibe un mensaje ya normalizado y lo procesa en orden por número (con límite y sin duplicados).
+  // msg: { id, phone, input: { text, id } | null }
+  function enqueue(msg) {
+    if (!msg.id || seen.has(msg.id)) return;
+    seen.add(msg.id); if (seen.size > 5000) seen.delete(seen.values().next().value);
+    const phone = String(msg.phone || '').replace(/\D/g, '');
+    if (!phone) return;
+    // Límite: 40 mensajes por minuto por número.
+    const now = Date.now(); const h = hits.get(phone) || { n: 0, t: now };
+    if (now - h.t > 60000) { h.n = 0; h.t = now; }
+    if (++h.n > 40) { hits.set(phone, h); return; }
+    hits.set(phone, h);
+    const input = msg.input;
+    const prev = queues.get(phone) || Promise.resolve();
+    const next = prev.then(async () => {
+      wa.markRead(msg.id);
+      if (!input) return wa.text(phone, 'Por ahora solo entiendo mensajes de texto 🙂. Escribe *menú* para empezar.');
+      return handle(phone, { text: String(input.text || '').slice(0, 500), id: String(input.id || '').slice(0, 200) });
+    }).catch((e) => console.error('[whatsapp] error', phone.slice(-4), e.message))
+      .finally(() => { if (queues.get(phone) === next) queues.delete(phone); });
+    queues.set(phone, next);
+  }
+
+  // Aviso de Meta (POST del webhook de la Cloud API).
   function handleWebhook(body) {
     for (const entry of body?.entry || []) {
       for (const ch of entry.changes || []) {
         for (const m of ch.value?.messages || []) {
-          if (!m.id || seen.has(m.id)) continue;
-          seen.add(m.id); if (seen.size > 5000) seen.delete(seen.values().next().value);
-          const phone = String(m.from || '').replace(/\D/g, '');
-          if (!phone) continue;
-          // Límite: 40 mensajes por minuto por número.
-          const now = Date.now(); const h = hits.get(phone) || { n: 0, t: now };
-          if (now - h.t > 60000) { h.n = 0; h.t = now; }
-          if (++h.n > 40) { hits.set(phone, h); continue; }
-          hits.set(phone, h);
           const input = m.type === 'text' ? { text: m.text?.body || '' }
             : m.type === 'interactive' ? { id: m.interactive?.button_reply?.id || m.interactive?.list_reply?.id || '', text: m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || '' }
             : m.type === 'button' ? { text: m.button?.text || '' } : null;
-          const prev = queues.get(phone) || Promise.resolve();
-          const next = prev.then(async () => {
-            wa.markRead(m.id);
-            if (!input) return wa.text(phone, 'Por ahora solo entiendo mensajes de texto 🙂. Escribe *menú* para empezar.');
-            return handle(phone, { text: String(input.text).slice(0, 500), id: String(input.id || '').slice(0, 200) });
-          }).catch((e) => console.error('[whatsapp] error', phone.slice(-4), e.message))
-            .finally(() => { if (queues.get(phone) === next) queues.delete(phone); });
-          queues.set(phone, next);
+          enqueue({ id: m.id, phone: m.from, input });
         }
       }
     }
+  }
+
+  // Aviso de Twilio (formulario): From=whatsapp:+52..., Body, MessageSid. Las opciones se eligen con su número.
+  function handleTwilio(p) {
+    const phone = String(p.From || '').replace(/^whatsapp:/, '').replace(/\D/g, '');
+    const body = String(p.Body || '').trim();
+    let input = null;
+    if (p.ButtonPayload) input = { id: String(p.ButtonPayload), text: String(p.ButtonText || '') };
+    else if (body) input = wa.resolveReply(phone, body);
+    enqueue({ id: p.MessageSid || p.SmsMessageSid, phone, input });
   }
 
   // Aviso automático cuando se confirma el pago de una reserva hecha por WhatsApp.
@@ -355,7 +372,7 @@ function createBot(d) {
     await wa.text(to, `🎉 *¡Pago recibido!* Tus boletos están emitidos.\n\n${bookingStatusMsg(b)}\n\nDocumenta 2 h antes (vuelo nacional) o 3 h (internacional). ¡Buen viaje! ✈️`);
   }
 
-  return { enabled: wa.enabled, handleWebhook, notifyIssued, _handle: handle };
+  return { enabled: wa.enabled, handleWebhook, handleTwilio, notifyIssued, _handle: handle };
 }
 
 module.exports = { createBot };

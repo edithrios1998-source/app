@@ -325,7 +325,7 @@ async function loadSettings() {
   $('#s-tax').value = Math.round(s.tax_rate * 1000) / 10; $('#s-fee').value = s.service_fee; $('#s-hold').value = s.hold_hours;
   $('#s-std').value = s.seat_std; $('#s-front').value = s.seat_front; $('#s-exit').value = s.seat_exit;
   $('#s-wa').value = s.whatsapp ? '+' + s.whatsapp : '';
-  $('#wa-bot-status').innerHTML = cfg.whatsapp_bot ? '<b style="color:var(--ok)">● Bot de ventas por WhatsApp activo.</b> Los clientes pueden buscar, reservar y pagar escribiendo a tu número.' : '<b>○ Bot de ventas por WhatsApp apagado.</b> Se activa al poner las claves de Meta (WhatsApp Business) en Render; ver README.';
+  $('#wa-bot-status').innerHTML = cfg.whatsapp_bot ? '<b style="color:var(--ok)">● Bot de ventas por WhatsApp activo.</b> Los clientes pueden buscar, reservar y pagar escribiendo a tu número.' : '<b>○ Bot de ventas por WhatsApp apagado.</b> Se activa al poner las claves de Twilio (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM) en Render; ver README.';
 }
 $('#set-f').addEventListener('submit', async (e) => {
   e.preventDefault();

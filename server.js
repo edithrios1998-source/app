@@ -79,14 +79,14 @@ app.use((req, res, next) => {
 // CORS: la API solo se usa desde este mismo sitio. No se envían encabezados CORS, y las
 // solicitudes que cambian datos desde otro origen se rechazan (protección CSRF).
 app.use('/api', (req, res, next) => {
-  if (['GET', 'HEAD'].includes(req.method) || req.path === '/stripe/webhook' || req.path === '/whatsapp/webhook') return next();
+  if (['GET', 'HEAD'].includes(req.method) || req.path === '/stripe/webhook' || req.path === '/whatsapp/webhook' || req.path === '/twilio/whatsapp') return next();
   const origin = req.get('origin');
   if (origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({ error: 'Origen no permitido.' });
   next();
 });
-// (Los avisos de WhatsApp llegan desde los servidores de Meta; tienen su propio límite por número en bot.js.)
+// (Los avisos de WhatsApp llegan desde los servidores de Meta o Twilio; tienen su propio límite por número en bot.js.)
 const apiLimit = rateLimit({ windowMs: 60 * 1000, max: 300 });
-app.use('/api', (req, res, next) => (req.path === '/whatsapp/webhook' ? next() : apiLimit(req, res, next)));
+app.use('/api', (req, res, next) => (['/whatsapp/webhook', '/twilio/whatsapp'].includes(req.path) ? next() : apiLimit(req, res, next)));
 const bookingLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: 'Hiciste muchas reservas seguidas. Espera un rato e intenta de nuevo.' });
 const customerLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, message: 'Demasiados intentos. Espera 15 minutos e intenta de nuevo.' });
 app.post('/api/bookings', bookingLimit);
@@ -95,6 +95,7 @@ app.use(/^\/api\/bookings\/[^/]+\/(checkout|correct|seats)$/, customerLimit);
 
 app.use('/api/stripe/webhook', express.raw({ type: '*/*', limit: '1mb' }));
 app.use('/api/whatsapp/webhook', express.raw({ type: '*/*', limit: '1mb' }));
+app.use('/api/twilio/whatsapp', express.urlencoded({ extended: false, limit: '100kb' }));
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieSession({
   name: 'vl_sess', secret: process.env.SESSION_SECRET || 'dev-only-secret-change-me',
@@ -1165,13 +1166,24 @@ app.get('/api/whatsapp/webhook', (req, res) => {
 });
 // Mensajes entrantes. Se valida la firma de Meta y se responde de inmediato; el bot procesa en segundo plano.
 app.post('/api/whatsapp/webhook', (req, res) => {
-  if (!wa.enabled()) return res.sendStatus(404);
+  if (wa.provider() !== 'meta') return res.sendStatus(404);
   const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from('');
   if (!wa.verifySignature(raw, req.get('x-hub-signature-256'), process.env.WHATSAPP_APP_SECRET)) return res.status(401).send('Firma inválida');
   let body;
   try { body = JSON.parse(raw.toString('utf8')); } catch (_) { return res.sendStatus(400); }
   res.sendStatus(200);
   bot.handleWebhook(body);
+});
+
+// Mensajes entrantes por Twilio ("A message comes in" del número de WhatsApp). Se valida la firma X-Twilio-Signature
+// con la URL pública exacta y se responde con TwiML vacío; el bot contesta por la API.
+app.post('/api/twilio/whatsapp', (req, res) => {
+  if (wa.provider() !== 'twilio') return res.sendStatus(404);
+  const url = (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '') + req.originalUrl;
+  const params = req.body && typeof req.body === 'object' ? req.body : {};
+  if (!wa.verifyTwilio(url, params, req.get('x-twilio-signature'))) return res.status(401).send('Firma inválida');
+  res.type('text/xml').send('<?xml version="1.0" encoding="UTF-8"?><Response></Response>');
+  bot.handleTwilio(params);
 });
 
 // Respaldo: descarga todas las tablas en JSON (sin contraseñas). Solo administradores.

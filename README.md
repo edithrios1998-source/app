@@ -36,7 +36,8 @@ Las aerolíneas "Aerolínea Ejemplo" y "Vuelos Demo" y sus horarios son datos de
 | `PGSSL` | `1` para conectar a Postgres con SSL (URL externa). |
 | `STRIPE_SECRET_KEY` | Clave secreta de Stripe (`sk_test_…` para pruebas, `sk_live_…` para cobrar). Sin ella no se pueden crear reservas. |
 | `STRIPE_WEBHOOK_SECRET` | Secreto del webhook (`whsec_…`) para confirmar pagos aunque el cliente cierre la ventana. |
-| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Bot de ventas por WhatsApp (opcional; ver abajo). |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` | Bot de ventas por WhatsApp con Twilio (ver abajo). |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Alternativa: bot con la Cloud API de Meta. |
 | `PUBLIC_URL` | URL pública de la app (ej. `https://vuelalatino.onrender.com`) para el regreso desde Stripe. |
 
 ## Instalar y correr en local
@@ -55,7 +56,25 @@ Sin `DATABASE_URL` usa una base de datos en memoria (se borra al reiniciar). Las
 
 El cliente escribe a tu número de WhatsApp y el asistente lo guía: origen → destino → fecha → pasajeros → vuelo → tarifa → datos de cada pasajero → correo → resumen con el total. Al confirmar crea la reserva y manda el **enlace de pago de Stripe por el total** (vence en 1 h). Cuando el pago se confirma, el cliente recibe automáticamente por WhatsApp su confirmación con los números de boleto. También consulta reservas (código + apellido) y permite pagar una pendiente. Comandos: *menú* (empezar de nuevo), *cancelar*, *ayuda*. Las reservas aparecen en el panel con origen "WhatsApp".
 
-Usa la **API oficial de WhatsApp Business (Cloud API de Meta)**. Para activarlo:
+Funciona con **Twilio** (recomendado) o con la Cloud API de Meta. Si están las variables de Twilio, se usa Twilio. Con Twilio las opciones llegan como lista numerada y el cliente responde con el número (o escribiendo la opción).
+
+### Activarlo con Twilio
+
+1. Crea una cuenta en twilio.com. Para probar puedes usar el **WhatsApp Sandbox** (Messaging → Try it out → Send a WhatsApp message): cada persona que pruebe debe mandar primero la palabra *join …* que indica Twilio.
+2. Para vender de verdad registra tu número como **WhatsApp Sender** (Messaging → Senders → WhatsApp senders). Twilio te guía para conectar tu cuenta de Meta Business y verificar el número (no puede estar usándose en la app normal de WhatsApp).
+3. En Render (servicio → Environment) agrega:
+   - `TWILIO_ACCOUNT_SID`: el *Account SID* (empieza con AC), en la página principal de la consola.
+   - `TWILIO_AUTH_TOKEN`: el *Auth Token*, en la misma página. También valida que los mensajes vengan de Twilio.
+   - `TWILIO_WHATSAPP_FROM`: tu número de WhatsApp en Twilio con código de país (en el sandbox, `+14155238886`).
+   - `PUBLIC_URL`: `https://vuelalatino.onrender.com` (debe ser exacta: Twilio firma cada mensaje con esa dirección).
+4. En Twilio, en el número o en el sandbox, en **"When a message comes in"** pon `https://vuelalatino.onrender.com/api/twilio/whatsapp`, método **POST**.
+5. Pon el mismo número en *Agencia → Precios y plazos → WhatsApp* para que el botón del sitio abra la conversación.
+
+Twilio cobra por mensaje y Meta cobra por conversación según el país. El aviso de "pago recibido" se manda dentro de la conversación abierta (el enlace de pago vence en 1 h), así que no requiere plantillas aprobadas.
+
+### Alternativa: Cloud API de Meta
+
+Sin variables de Twilio, el bot usa la **Cloud API de Meta**:
 
 1. Crea una cuenta en business.facebook.com y una app en developers.facebook.com con el producto **WhatsApp**.
 2. Agrega y verifica el número de la empresa (no puede estar usándose en la app normal de WhatsApp).
