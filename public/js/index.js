@@ -48,10 +48,8 @@ const apBy = (c) => S.airports.find((a) => a.code === c);
 
   // Aerolíneas (las reales dadas de alta en el panel)
   api('/api/airlines').then((list) => {
-    $('#al-list').innerHTML = list.length ? list.map((x) => `<div class="al-card">
-        <span class="al-logo al-big" style="background:${esc(x.color)}">${esc(x.code)}</span>
-        <div class="al-info"><b>${esc(x.name)}</b><span>${esc(x.country)}</span>
-          ${x.has_flights ? '<em class="al-tag on">● Vuelos en línea</em>' : '<em class="al-tag">Próximamente</em>'}</div>
+    $('#al-list').innerHTML = list.length ? list.map((x) => `<div class="al-tile" title="${esc(x.name)}" role="img" aria-label="${esc(x.name)}">
+        ${x.logo ? `<img src="${esc(x.logo)}" alt="" loading="lazy">` : `<span class="al-mark" style="--c:${esc(x.color)}">${esc(x.code)}</span>`}
       </div>`).join('') : '<div class="empty">Pronto agregaremos aerolíneas.</div>';
   }).catch(() => { $('#al-list').innerHTML = '<div class="empty">No se pudieron cargar las aerolíneas.</div>'; });
   if (qs.get('from') && qs.get('to')) $('#search').requestSubmit();
