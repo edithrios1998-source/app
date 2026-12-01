@@ -1,6 +1,6 @@
 # VuelaLatino
 
-Aplicación web para vender boletos de avión **solo en línea**: búsqueda de vuelos, comparación de tarifas, reserva con datos de pasajeros y emisión automática de boletos cuando el cliente completa el pago.
+Aplicación para vender boletos de avión **por WhatsApp**: el cliente escribe al número de la agencia y el bot de ventas busca vuelos, compara tarifas, toma los datos de los pasajeros, crea la reserva, manda el enlace de pago y envía los boletos al chat cuando se paga. El sitio web es la página de presentación (botón "Comprar por WhatsApp"), la consulta de reservas, la página de regreso del pago y el panel de la agencia; **desde el sitio el público ya no puede reservar** (la API responde 403).
 
 Todos los pagos son **en línea con tarjeta (Stripe)**, por el total al momento de reservar; no hay abonos ni cobro en mostrador. **Sin las claves de Stripe configuradas no se pueden crear reservas** (el sitio muestra los vuelos y avisa que las ventas abrirán pronto). La app no se conecta a los sistemas de reservas de las aerolíneas: los vuelos, horarios y precios los administra la agencia en su panel.
 
@@ -8,9 +8,8 @@ Todos los pagos son **en línea con tarjeta (Stripe)**, por el total al momento 
 
 | Ruta | Para quién | Qué hace |
 |---|---|---|
-| `/` | Clientes y agentes | Busca vuelos (ida o ida y vuelta), compara tarifas Básica / Clásica / Flexible, captura pasajeros y crea la reserva |
+| `/` | Clientes | Presentación: botón "Comprar por WhatsApp" (número de *Precios y plazos*), pasos de compra y logotipos de las aerolíneas |
 | `/reserva` | Clientes | Consulta la reserva con código + apellido, ve el itinerario y los boletos |
-| `/` (calendario) | Clientes | En los resultados, "Ver calendario de precios del mes" muestra el precio más bajo de cada día y marca los más baratos |
 | `/personal` | Agencia | Reservas (consultar, ver pagos, corregir datos, asientos, cancelar), **Pagos** (pagos en línea por fecha y forma de pago, CSV), **Calendario** (salidas, vencimientos y cobros por día), vuelos y horarios, aerolíneas, aeropuertos, precios y plazos, usuarios |
 
 ## Reglas principales
@@ -20,7 +19,7 @@ Todos los pagos son **en línea con tarjeta (Stripe)**, por el total al momento 
 - **Plazo de pago:** la reserva aparta asientos durante el plazo configurado (1 h por defecto) mientras el cliente paga; si no se paga, vence y libera los asientos.
 - **Selección de asientos:** mapa por vuelo (6 por fila); filas 1–3 Preferente, dos filas de salida de emergencia y el resto Estándar. Básica paga cualquier asiento, Clásica tiene el estándar gratis y Flexible todos gratis (precios configurables). Se elige al reservar o después en Mi reserva; con boleto emitido solo se cambia a asientos sin costo adicional o de igual precio.
 - **Corrección de datos:** antes de pagar, el cliente corrige pasajeros y contacto desde Mi reserva. Con boleto emitido, el contacto se actualiza al momento y los cambios de pasajeros llegan como solicitud a la pestaña Correcciones de la agencia. En el nombre solo se permiten hasta 3 letras de diferencia después de emitir. La agencia también corrige directamente; todo queda en el historial.
-- **Pago:** al reservar, el cliente pasa directo a Stripe y paga el total; los boletos se emiten al confirmarse el pago. Si cierra la página de pago, puede volver a pagar desde Mi reserva antes de que venza el plazo.
+- **Pago:** al confirmar en WhatsApp, el bot manda el enlace de Stripe por el total; los boletos se emiten al confirmarse el pago. Si cierra la página de pago, puede volver a pagar desde Mi reserva antes de que venza el plazo.
 - **Vuelos internacionales:** exigen pasaporte para cada pasajero.
 - **Hora de llegada:** se calcula con la duración y la diferencia UTC de cada aeropuerto (ajustable en el panel por horario de verano).
 - **Estados:** Pendiente de pago → Boleto emitido; o Cancelada / Vencida. Si un pago en línea llega para una reserva vencida sin asientos, cancelada o con monto distinto, queda en *Pagada: requiere revisión* para reembolsar desde Stripe.

@@ -428,10 +428,11 @@ app.get('/api/seatmap', wrap(async (req, res) => {
 }));
 
 app.post('/api/bookings', wrap(async (req, res) => {
+  // Las ventas al público son solo por WhatsApp (bot). Desde el sitio solo el personal puede crear reservas.
   const staff = req.session.user;
-  if (!staff && req.body.accept_terms !== true) throw new HttpError(400, 'Acepta los términos de uso y el aviso de privacidad para reservar.');
-  const b = await createBooking(req.body, { staff, origin: staff ? 'agencia' : 'web' });
-  res.status(201).json(staff ? b : publicBooking(b));
+  if (!staff) throw new HttpError(403, 'Las reservas se hacen por WhatsApp. Escríbenos desde el inicio del sitio.');
+  const b = await createBooking(req.body, { staff, origin: 'agencia' });
+  res.status(201).json(b);
 }));
 
 // Crea una reserva pendiente de pago (sitio, panel o bot de WhatsApp). body: { segments, passengers, contact }.

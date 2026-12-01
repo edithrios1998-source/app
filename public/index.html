@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VuelaLatino · Boletos de avión</title>
-<meta name="description" content="Busca vuelos, compara tarifas y reserva tus boletos de avión.">
+<meta name="description" content="Compra tus boletos de avión por WhatsApp: busca, reserva y paga en minutos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=12">
+<link rel="stylesheet" href="/styles.css?v=13">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#1747b8">
 <link rel="canonical" href="https://vuelalatino.onrender.com/">
@@ -16,7 +16,7 @@
 <meta property="og:site_name" content="VuelaLatino">
 <meta property="og:locale" content="es_MX">
 <meta property="og:title" content="VuelaLatino · Boletos de avión">
-<meta property="og:description" content="Busca vuelos, compara tarifas, elige tu asiento y paga en línea de forma segura.">
+<meta property="og:description" content="Compra tus boletos de avión por WhatsApp: busca, reserva y paga con tarjeta en minutos.">
 <meta property="og:url" content="https://vuelalatino.onrender.com/">
 <meta property="og:image" content="https://vuelalatino.onrender.com/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -54,90 +54,38 @@
     </svg>
   </div>
   <div class="wrap">
-    <span class="hero-pill"><i></i> Pago 100 % en línea · boletos al instante</span>
-    <h1>Encuentra tu vuelo y <em>reserva en minutos.</em></h1>
-    <p class="lead">Compara horarios y tarifas, elige tu asiento y paga en línea con tarjeta y recibe tus boletos al instante. Sin sorpresas: ves impuestos y cargos antes de confirmar.</p>
+    <span class="hero-pill"><i></i> Boletos de avión por WhatsApp</span>
+    <h1>Compra tu vuelo <em>por WhatsApp.</em></h1>
+    <p class="lead">Escríbenos, dinos a dónde quieres ir y nuestro asistente te muestra vuelos y precios, aparta tus asientos y te manda el enlace de pago. Tus boletos te llegan al mismo chat.</p>
+    <div class="wa-hero" id="wa-hero">
+      <span class="btn wa big disabled" aria-disabled="true"><span class="wa-ico"></span> WhatsApp muy pronto</span>
+    </div>
   </div>
 </section>
 
 <main class="wrap">
-  <form class="search-panel" id="search" novalidate>
-    <div class="trip-type">
-      <button type="button" class="on" data-trip="round">Ida y vuelta</button>
-      <button type="button" data-trip="one">Solo ida</button>
-    </div>
-    <div class="search-grid">
-      <div class="f-from"><label for="from">Origen</label><select id="from"></select></div>
-      <button type="button" class="swap" id="swap" aria-label="Intercambiar origen y destino"></button>
-      <div class="f-to"><label for="to">Destino</label><select id="to"></select></div>
-      <div class="f-date"><label for="date">Salida</label><input type="date" id="date"></div>
-      <div class="f-ret"><label for="ret">Regreso</label><input type="date" id="ret"></div>
-      <div class="f-pax"><label for="pax">Pasajeros</label><select id="pax"></select></div>
-      <button class="accent go" type="submit" id="go"></button>
-    </div>
-    <div class="alert error hidden" id="search-err"></div>
-  </form>
-
-  <!-- Resultados -->
-  <section id="results" class="hidden">
-    <div class="results-head">
-      <div><div class="muted small-txt" id="res-sub"></div><h2 id="res-title"></h2></div>
-      <div class="leg-tabs" id="legs"></div>
-    </div>
-    <div class="date-strip" id="dates"></div>
-    <div class="pcal-bar"><button type="button" class="ghost small" id="pcal-btn"></button></div>
-    <div class="card pcal hidden" id="pcal"></div>
-    <div id="flights"></div>
+  <section class="section wa-steps-sec">
+    <h2 class="t">Así de fácil</h2>
+    <ol class="wa-steps">
+      <li><b>Escribe "Hola"</b><span>Abre el chat y elige <i>Buscar vuelos</i>.</span></li>
+      <li><b>Elige tu vuelo</b><span>Dinos origen, destino, fecha y pasajeros. Te mostramos horarios, tarifas y precio total.</span></li>
+      <li><b>Manda tus datos</b><span>Nombre como aparece en tu documento, fecha de nacimiento y correo.</span></li>
+      <li><b>Paga y recibe tus boletos</b><span>Pagas con tarjeta en la página segura de Stripe y tus boletos llegan al chat al instante.</span></li>
+    </ol>
   </section>
 
-  <!-- Datos de pasajeros -->
-  <section id="checkout" class="hidden">
-    <div class="checkout">
-      <div>
-        <div class="card">
-          <div class="modal-head"><h2>Datos de los pasajeros</h2><button class="ghost small" id="back-results" type="button">← Cambiar vuelos</button></div>
-          <div class="stepper"><span class="on">1 · Vuelos</span><span class="on">2 · Pasajeros</span><span>3 · Confirmación</span></div>
-          <p class="muted small-txt" style="margin:14px 0 0">Escribe los nombres <b>exactamente como aparecen</b> en el documento con el que viajarán.</p>
-          <div class="alert info hidden" id="intl-note"></div>
-          <form id="pax-form" novalidate>
-            <div id="pax-list"></div>
-            <h3 id="seat-title"></h3>
-            <p class="muted small-txt" style="margin:0 0 10px" id="seat-hint"></p>
-            <div class="seg-tabs" id="seat-tabs"></div>
-            <div id="seat-map"></div>
-            <h3>Contacto</h3>
-            <div class="row3">
-              <div><label for="c-name">Nombre de contacto *</label><input id="c-name" autocomplete="name"></div>
-              <div><label for="c-email">Correo *</label><input id="c-email" type="email" autocomplete="email"></div>
-              <div><label for="c-phone">WhatsApp *</label><input id="c-phone" type="tel" autocomplete="tel" placeholder="+52 55 1234 5678"><p class="hint">Con código de país. Lo usamos para avisarte sobre tu reserva.</p></div>
-            </div>
-            <label class="check"><input type="checkbox" id="terms"> <span>Confirmo que los datos coinciden con los documentos de viaje y acepto las condiciones de la tarifa elegida, los <a href="/terminos" target="_blank" rel="noopener">términos de uso</a> y el <a href="/privacidad" target="_blank" rel="noopener">aviso de privacidad</a>.</span></label>
-            <div class="alert error hidden" id="book-err"></div>
-            <button class="accent block" type="submit" id="book-btn" style="margin-top:16px">Reservar y apartar asientos</button>
-          </form>
-        </div>
-      </div>
-      <aside class="card summary" id="summary"></aside>
-    </div>
+  <section class="section">
+    <h2 class="t">Aerolíneas</h2>
+    <div class="al-wall" id="al-list"><div class="empty">Cargando aerolíneas…</div></div>
   </section>
 
-  <!-- Confirmación -->
-  <section id="done" class="hidden" style="margin-top:24px"></section>
-
-  <!-- Inicio -->
-  <div id="home">
-    <section class="section">
-      <h2 class="t">Aerolíneas</h2>
-      <div class="al-wall" id="al-list"><div class="empty">Cargando aerolíneas…</div></div>
-    </section>
-    <section class="section">
-      <div class="perks">
-        <div class="perk"><span class="ib"></span><div><b>Precio total claro</b><span>Impuestos y cargos incluidos antes de reservar.</span></div></div>
-        <div class="perk"><span class="ib"></span><div><b>Pago seguro en línea</b><span>Pagas con tarjeta en la página segura de Stripe y tus boletos se emiten al momento.</span></div></div>
-        <div class="perk"><span class="ib"></span><div><b>Consulta tu reserva</b><span>Con tu código y apellido, cuando quieras.</span></div></div>
-      </div>
-    </section>
-  </div>
+  <section class="section">
+    <div class="perks">
+      <div class="perk"><span class="ib"></span><div><b>Precio total claro</b><span>El asistente te muestra impuestos y cargos antes de reservar.</span></div></div>
+      <div class="perk"><span class="ib"></span><div><b>Pago seguro con tarjeta</b><span>En la página segura de Stripe; nunca te pedimos tu tarjeta por chat.</span></div></div>
+      <div class="perk"><span class="ib"></span><div><b>Consulta tu reserva</b><span>Por WhatsApp o aquí con tu código y apellido.</span></div></div>
+    </div>
+  </section>
 </main>
 
 <footer><div class="wrap">
@@ -145,7 +93,7 @@
   <span><a href="/reserva">Consultar mi reserva</a></span>
 </div></footer>
 
-<script src="/common.js?v=12"></script>
-<script src="/js/index.js?v=12"></script>
+<script src="/common.js?v=13"></script>
+<script src="/js/index.js?v=13"></script>
 </body>
 </html>
