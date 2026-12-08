@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=16">
+<link rel="stylesheet" href="/styles.css?v=17">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#1747b8">
 </head>
@@ -33,6 +33,7 @@
       <button class="active" data-tab="bookings">Reservas</button>
       <button data-tab="payments">Pagos</button>
       <button data-tab="calendar">Calendario</button>
+      <button data-tab="botsim">Probar bot</button>
       <button data-tab="corrections">Correcciones <span class="badge b-pendiente_pago hidden" id="corr-count"></span></button>
       <button data-tab="routes" class="admin-only">Vuelos y horarios</button>
       <button data-tab="catalog" class="admin-only">Aerolíneas y aeropuertos</button>
@@ -79,6 +80,37 @@
         <div id="cal-grid" style="margin-top:12px"></div>
       </div>
       <div class="card" id="cal-day" style="margin-top:16px"></div>
+    </section>
+
+    <section data-pane="botsim" class="hidden">
+      <div class="sim-layout">
+        <div class="phone" aria-label="Simulador de WhatsApp">
+          <div class="phone-head">
+            <span class="phone-avatar"><img src="/favicon.svg" alt="" width="34" height="34"></span>
+            <div><b>VuelaLatino</b><div class="small-txt">asistente de ventas · simulación</div></div>
+            <button type="button" class="phone-reset" id="sim-reset" title="Empezar de nuevo" aria-label="Empezar de nuevo">↺</button>
+          </div>
+          <div class="chat" id="sim-chat" role="log" aria-live="polite"></div>
+          <form class="chat-input" id="sim-f">
+            <input id="sim-t" autocomplete="off" maxlength="500" placeholder="Escribe un mensaje" aria-label="Mensaje">
+            <button type="submit" aria-label="Enviar">➤</button>
+          </form>
+        </div>
+        <div class="card sim-help">
+          <h2>Probar el bot de WhatsApp</h2>
+          <p class="muted">Conversa con el asistente como si fueras un cliente. Usa los mismos vuelos, precios y reglas que el bot real, pero <b>no crea reservas ni cobra</b>: al confirmar te muestra lo que recibiría el cliente.</p>
+          <p class="muted small-txt" id="sim-status"></p>
+          <h3>Prueba rápida</h3>
+          <div class="chips" id="sim-chips">
+            <button type="button" class="chip" data-say="hola">hola</button>
+            <button type="button" class="chip" data-say="buscar vuelos">buscar vuelos</button>
+            <button type="button" class="chip" data-say="mañana">mañana</button>
+            <button type="button" class="chip" data-say="ayuda">ayuda</button>
+            <button type="button" class="chip" data-say="cancelar">cancelar</button>
+          </div>
+          <p class="hint">Comandos del bot: <b>menú</b> empieza de nuevo, <b>cancelar</b> deja lo que estás haciendo, <b>ayuda</b> muestra la ayuda.</p>
+        </div>
+      </div>
     </section>
 
     <section data-pane="corrections" class="hidden">
@@ -180,7 +212,7 @@
 </main>
 <div class="modal-bg hidden" id="modal"><div class="modal" id="mb"></div></div>
 
-<script src="/common.js?v=16"></script>
-<script src="/js/personal.js?v=16"></script>
+<script src="/common.js?v=17"></script>
+<script src="/js/personal.js?v=17"></script>
 </body>
 </html>

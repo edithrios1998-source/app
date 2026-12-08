@@ -1200,6 +1200,23 @@ app.post('/api/twilio/whatsapp', (req, res) => {
   bot.handleTwilio(params);
 });
 
+// Simulador del bot (pestaña "Probar bot" del panel): el personal conversa con el bot sin WhatsApp.
+// Cada usuario tiene su propia conversación de prueba; no se crean reservas ni se cobra.
+const simPhone = (req) => 'sim-' + req.session.user.id;
+const botSimLimit = rateLimit({ windowMs: 60 * 1000, max: 60, message: 'Demasiados mensajes de prueba. Espera un minuto.' });
+app.post('/api/staff/bot-sim', requireStaff, botSimLimit, wrap(async (req, res) => {
+  const b = req.body || {};
+  const text = typeof b.text === 'string' ? b.text.trim().slice(0, 500) : '';
+  const id = typeof b.id === 'string' ? b.id.slice(0, 200) : '';
+  if (!text && !id) throw new HttpError(400, 'Escribe un mensaje.');
+  const replies = await bot.simulate(simPhone(req), { text, id });
+  res.json({ replies, live: wa.enabled(), provider: wa.provider() });
+}));
+app.post('/api/staff/bot-sim/reset', requireStaff, wrap(async (req, res) => {
+  await bot.resetSim(simPhone(req));
+  res.json({ ok: true });
+}));
+
 // Respaldo: descarga todas las tablas en JSON (sin contraseñas). Solo administradores.
 app.get('/api/admin/backup', requireAdmin, wrap(async (req, res) => {
   const tables = ['settings', 'airports', 'airlines', 'routes', 'bookings', 'segments', 'passengers', 'seat_assignments',

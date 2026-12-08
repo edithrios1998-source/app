@@ -163,6 +163,7 @@ function createBot(d) {
       if (data.lk && data.lk.code === code) {
         try {
           const b = await d.findForCustomer(code, data.lk.last);
+          if (wa.isSim()) return wa.text(to, `🧪 *Simulación:* aquí el cliente recibiría el enlace de pago de Stripe por *${usd(b.balance)} USD*.`);
           const url = await d.startCheckout(b, d.baseUrl(), 'por WhatsApp');
           return wa.text(to, `💳 Paga el total de *${usd(b.balance)} USD* aquí (página segura de Stripe):\n${url}\n\nEn cuanto pagues te mando tus boletos por aquí.`);
         } catch (e) { return wa.text(to, '⚠️ ' + e.message); }
@@ -277,6 +278,14 @@ function createBot(d) {
       case 'confirm': {
         if (id !== 'ok' && !/^(si|sí|confirmar|confirmo|ok)/.test(nt)) return wa.buttons(to, '¿Confirmamos tu reserva?', [{ id: 'ok', title: 'Confirmar y pagar' }, { id: 'menu:cancelar', title: 'Cancelar' }]);
         const p1 = data.passengers[0];
+        if (wa.isSim()) {
+          // En el simulador no se crea la reserva ni se cobra: se muestra lo que recibiría el cliente.
+          const st = await d.getSettings();
+          const sub = data.fare.price * data.pax;
+          data.total = Math.round((sub + sub * st.tax_rate + st.service_fee * data.pax) * 100) / 100;
+          await saveSession(phone, 'menu', {});
+          return wa.text(to, `🧪 *Simulación terminada.* Con el bot real aquí se crearía la reserva a nombre de ${p1.first_name} ${p1.last_name}, se apartaría${data.pax > 1 ? 'n' : ''} ${data.pax} asiento${data.pax > 1 ? 's' : ''} y el cliente recibiría el enlace de pago de Stripe por *${usd(data.total)} USD* (vence en 1 hora).\n\nEscribe *menú* para probar otra conversación.`);
+        }
         try {
           const b = await d.createBooking({
             segments: [{ route_id: data.flight.route_id, date: data.date, fare: data.fare.code }],
@@ -372,7 +381,14 @@ function createBot(d) {
     await wa.text(to, `🎉 *¡Pago recibido!* Tus boletos están emitidos.\n\n${bookingStatusMsg(b)}\n\nDocumenta 2 h antes (vuelo nacional) o 3 h (internacional). ¡Buen viaje! ✈️`);
   }
 
-  return { enabled: wa.enabled, handleWebhook, handleTwilio, notifyIssued, _handle: handle };
+  // Simulador del panel: procesa un mensaje y devuelve las respuestas sin mandarlas por WhatsApp.
+  // phone es una clave interna (no un número real); no crea reservas ni cobra.
+  async function simulate(phone, input) {
+    return wa.simulate(() => handle(phone, { text: String(input.text || '').slice(0, 500), id: String(input.id || '').slice(0, 200) }));
+  }
+  async function resetSim(phone) { await d.query('DELETE FROM wa_sessions WHERE phone = $1', [phone]); }
+
+  return { enabled: wa.enabled, simulate, resetSim, handleWebhook, handleTwilio, notifyIssued, _handle: handle };
 }
 
 module.exports = { createBot };

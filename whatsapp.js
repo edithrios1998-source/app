@@ -4,6 +4,17 @@
 //  - Meta Cloud API: WHATSAPP_TOKEN y WHATSAPP_PHONE_NUMBER_ID (+ WHATSAPP_APP_SECRET). Usa botones y listas nativos.
 // Si están las variables de Twilio, se usa Twilio.
 const crypto = require('crypto');
+const { AsyncLocalStorage } = require('async_hooks');
+
+// Simulador del panel: dentro de simulate() los mensajes no se envían, se guardan para mostrarlos en el panel.
+const simStore = new AsyncLocalStorage();
+const isSim = () => Boolean(simStore.getStore());
+async function simulate(fn) {
+  const out = [];
+  await simStore.run(out, fn);
+  return out;
+}
+const capture = (m) => { simStore.getStore().push(m); return Promise.resolve({ simulated: true }); };
 
 const cut = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const digits = (n) => String(n || '').replace(/\D/g, '');
@@ -80,12 +91,14 @@ function verifySignature(rawBody, header, secret) {
 // Texto simple.
 // keep: true conserva las opciones numeradas del mensaje anterior (para avisos de "elige una opción").
 function text(to, body, { keep = false } = {}) {
+  if (isSim()) return capture({ type: 'text', body: cut(body, 4096) });
   if (provider() === 'twilio') { if (!keep) setOptions(to, null); return twSend(to, body); }
   return metaCall({ recipient_type: 'individual', to, type: 'text', text: { body: cut(body, 4096), preview_url: true } });
 }
 // Hasta 3 botones de respuesta. list: [{ id, title }]
 function buttons(to, body, list) {
   const opts = list.slice(0, 3);
+  if (isSim()) return capture({ type: 'buttons', body: cut(body, 1024), options: opts.map((b) => ({ id: b.id, title: cut(b.title, 20) })) });
   if (provider() === 'twilio') { setOptions(to, opts); return twSend(to, numbered(body, opts, 'Responde con el número de tu opción.')); }
   return metaCall({ recipient_type: 'individual', to, type: 'interactive',
     interactive: { type: 'button', body: { text: cut(body, 1024) },
@@ -94,12 +107,13 @@ function buttons(to, body, list) {
 // Lista de opciones (hasta 10). rows: [{ id, title, description }]
 function list(to, body, label, rows, sectionTitle = 'Opciones') {
   const opts = rows.slice(0, 10);
+  if (isSim()) return capture({ type: 'list', body: cut(body, 1024), label: cut(label, 20), options: opts.map((r) => ({ id: r.id, title: cut(r.title, 24), description: r.description ? cut(r.description, 72) : '' })) });
   if (provider() === 'twilio') { setOptions(to, opts); return twSend(to, numbered(body, opts, 'Responde con el número de tu opción.')); }
   return metaCall({ recipient_type: 'individual', to, type: 'interactive',
     interactive: { type: 'list', body: { text: cut(body, 1024) },
       action: { button: cut(label, 20), sections: [{ title: cut(sectionTitle, 24),
         rows: opts.map((r) => ({ id: cut(r.id, 200), title: cut(r.title, 24), ...(r.description ? { description: cut(r.description, 72) } : {}) })) }] } } });
 }
-const markRead = (messageId) => (provider() === 'meta' ? metaCall({ status: 'read', message_id: messageId }).catch(() => {}) : Promise.resolve());
+const markRead = (messageId) => (provider() === 'meta' && !isSim() ? metaCall({ status: 'read', message_id: messageId }).catch(() => {}) : Promise.resolve());
 
-module.exports = { enabled, provider, text, buttons, list, markRead, verifySignature, verifyTwilio, resolveReply };
+module.exports = { simulate, isSim, enabled, provider, text, buttons, list, markRead, verifySignature, verifyTwilio, resolveReply };
