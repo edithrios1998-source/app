@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=16">
+<link rel="stylesheet" href="/styles.css?v=17">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#1747b8">
 <link rel="canonical" href="https://vuelalatino.onrender.com/">
@@ -53,19 +53,44 @@
       </g>
     </svg>
   </div>
-  <div class="wrap">
-    <span class="hero-pill"><i></i> Boletos de avión por WhatsApp</span>
-    <h1>Compra tu vuelo <em>por WhatsApp.</em></h1>
-    <p class="lead">Escríbenos, dinos a dónde quieres ir y nuestro asistente te muestra vuelos y precios, aparta tus asientos y te manda el enlace de pago. Tus boletos te llegan al mismo chat.</p>
-    <div class="wa-hero" id="wa-hero">
-      <span class="btn wa big disabled" aria-disabled="true"><span class="wa-ico"></span> WhatsApp muy pronto</span>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="hero-pill"><i></i> Boletos de avión por WhatsApp</span>
+      <h1>Compra tu vuelo <em>por WhatsApp.</em></h1>
+      <p class="lead">Escríbenos, dinos a dónde quieres ir y nuestro asistente te muestra vuelos y precios, aparta tus asientos y te manda el enlace de pago. Tus boletos te llegan al mismo chat.</p>
+      <div class="wa-hero" id="wa-hero">
+        <span class="btn wa big disabled" aria-disabled="true"><span class="wa-ico"></span> WhatsApp muy pronto</span>
+      </div>
+      <ul class="trust" aria-label="Por qué comprar con nosotros">
+        <li><span class="ti" data-i="shield"></span>Pago seguro con Stripe</li>
+        <li><span class="ti" data-i="ticket"></span>Boletos al instante</li>
+        <li><span class="ti" data-i="clock"></span>Disponible 24/7</li>
+      </ul>
+    </div>
+    <div class="hero-phone" aria-hidden="true">
+      <div class="mock">
+        <div class="mock-head"><span class="mock-av"><img src="/favicon.svg" alt="" width="30" height="30"></span><div><b>VuelaLatino</b><small>en línea</small></div></div>
+        <div class="mock-chat">
+          <div class="mb out d1">Hola 👋</div>
+          <div class="mb in d2"><b>✈️ VuelaLatino</b><br>¡Hola! ¿A dónde quieres viajar?</div>
+          <div class="mb out d3">De México a Cancún el 15/01, 2 personas</div>
+          <div class="mb in d4">Encontré 3 vuelos para ti:
+            <div class="mock-fl"><span><b>07:10 → 09:25</b><small>Directo · 2 h 15 min</small></span><em>$89</em></div>
+            <div class="mock-fl"><span><b>13:40 → 15:55</b><small>Directo · 2 h 15 min</small></span><em>$104</em></div>
+          </div>
+          <div class="mb in d5">✅ Reserva <b>K9MG5S</b> creada.<br>💳 Paga aquí: <u>pago seguro</u></div>
+          <div class="mb in d6 ok">🎉 <b>¡Pago recibido!</b> Tus boletos están emitidos.</div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
 <main class="wrap">
   <section class="section wa-steps-sec">
+    <span class="eyebrow">Cómo funciona</span>
     <h2 class="t">Así de fácil</h2>
+    <p class="lead">Todo pasa en una sola conversación, sin descargar apps ni crear cuentas.</p>
     <ol class="wa-steps">
       <li><b>Escribe "Hola"</b><span>Abre el chat y elige <i>Buscar vuelos</i>.</span></li>
       <li><b>Elige tu vuelo</b><span>Dinos origen, destino, fecha y pasajeros. Te mostramos horarios, tarifas y precio total.</span></li>
@@ -86,6 +111,25 @@
       <div class="perk"><span class="ib"></span><div><b>Consulta tu reserva</b><span>Por WhatsApp o aquí con tu código y apellido.</span></div></div>
     </div>
   </section>
+  <section class="section faq-sec">
+    <span class="eyebrow">Dudas</span>
+    <h2 class="t">Preguntas frecuentes</h2>
+    <div class="faq">
+      <details><summary>¿Es seguro pagar?</summary><p>Sí. Pagas en la página segura de Stripe, la misma que usan miles de empresas. Nunca te pedimos los datos de tu tarjeta por chat.</p></details>
+      <details><summary>¿Cuándo recibo mis boletos?</summary><p>En cuanto se confirma el pago, el asistente te manda al mismo chat tu confirmación con los números de boleto. También puedes consultarla en <a href="/reserva">Mi reserva</a>.</p></details>
+      <details><summary>¿Cuánto tiempo tengo para pagar?</summary><p>Tus asientos quedan apartados mientras pagas. El enlace de pago vence en 1 hora; si no se paga, la reserva vence y los asientos se liberan.</p></details>
+      <details><summary>¿Qué documentos necesito?</summary><p>Para vuelos nacionales, una identificación oficial. Para vuelos internacionales, cada pasajero necesita pasaporte vigente. Escribe los nombres tal como aparecen en el documento.</p></details>
+      <details><summary>¿Puedo cambiar o cancelar mi vuelo?</summary><p>Depende de la tarifa. Escríbenos a <a href="mailto:vuelalatino@yahoo.com">vuelalatino@yahoo.com</a> con tu código de reserva y te ayudamos.</p></details>
+    </div>
+  </section>
+
+  <section class="cta-band" id="cta-band">
+    <div>
+      <h2>¿Listo para volar?</h2>
+      <p>Escríbenos “Hola” y en minutos tienes tu boleto.</p>
+    </div>
+    <div class="cta-act" id="cta-act"><span class="btn wa big disabled" aria-disabled="true">WhatsApp muy pronto</span></div>
+  </section>
 </main>
 
 <footer><div class="wrap">
@@ -93,7 +137,7 @@
   <span><a href="/reserva">Consultar mi reserva</a></span>
 </div></footer>
 
-<script src="/common.js?v=16"></script>
-<script src="/js/index.js?v=16"></script>
+<script src="/common.js?v=17"></script>
+<script src="/js/index.js?v=17"></script>
 </body>
 </html>

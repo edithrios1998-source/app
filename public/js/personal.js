@@ -30,7 +30,7 @@ $$('.tabs button').forEach((b) => b.addEventListener('click', () => {
   const pane = $(`[data-pane="${b.dataset.tab}"]`);
   $$('.pane-err', pane).forEach((x) => x.remove());
   pane.setAttribute('aria-busy', 'true');
-  Promise.resolve(({ bookings: loadBookings, payments: loadPayments, calendar: loadCalendar, corrections: loadCorrections, routes: loadRoutes, catalog: loadCatalog, settings: loadSettings, users: loadUsers })[b.dataset.tab]())
+  Promise.resolve(({ bookings: loadBookings, payments: loadPayments, calendar: loadCalendar, botsim: loadBotSim, corrections: loadCorrections, routes: loadRoutes, catalog: loadCatalog, settings: loadSettings, users: loadUsers })[b.dataset.tab]())
     .catch((e) => {
       if (/Inicia sesión/.test(e.message)) return location.reload();
       pane.insertAdjacentHTML('afterbegin', `<div class="alert error pane-err">${icon('info', 'ico-sm')}<span>No se pudo cargar: ${esc(e.message)} <button type="button" class="linkbtn" data-retry>Reintentar</button></span></div>`);
@@ -365,3 +365,61 @@ $('#user-f').addEventListener('submit', async (e) => {
 });
 
 boot().catch((e) => toast(e.message));
+
+// ----- simulador del bot de WhatsApp -----
+const waFmt = (t) => esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|\s)_([^_\n]+)_/g, '$1<i>$2</i>')
+  .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');
+const simTime = () => new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+let simBusy = false;
+function simBubble(html, who) {
+  const chat = $('#sim-chat');
+  chat.insertAdjacentHTML('beforeend', `<div class="msg ${who}"><div class="bubble">${html}<span class="time">${simTime()}</span></div></div>`);
+  chat.scrollTop = chat.scrollHeight;
+}
+function simReply(m) {
+  let html = waFmt(m.body);
+  if (m.options && m.options.length) {
+    html += `<div class="opts ${m.type}">${m.options.map((o) => `<button type="button" class="opt" data-id="${esc(o.id)}" data-title="${esc(o.title)}"><span>${esc(o.title)}</span>${o.description ? `<small>${esc(o.description)}</small>` : ''}</button>`).join('')}</div>`;
+  }
+  simBubble(html, 'in');
+}
+function simStatus(r) {
+  $('#sim-status').textContent = r.live ? `El bot real está activo (${r.provider === 'twilio' ? 'Twilio' : 'Meta'}). Esta prueba no manda mensajes a nadie.`
+    : 'El bot real todavía no está conectado a WhatsApp (faltan las variables de Twilio o Meta). Puedes probarlo aquí mientras tanto.';
+}
+async function simSend(text, id = '') {
+  if (simBusy || (!text && !id)) return;
+  simBusy = true;
+  $$('#sim-chat .opts').forEach((o) => o.classList.add('used'));
+  simBubble(waFmt(text || id), 'out');
+  const chat = $('#sim-chat');
+  const typing = document.createElement('div');
+  typing.className = 'msg in';
+  typing.innerHTML = '<div class="bubble typing"><i></i><i></i><i></i></div>';
+  chat.appendChild(typing);
+  chat.scrollTop = chat.scrollHeight;
+  try {
+    const r = await api('/api/staff/bot-sim', { method: 'POST', body: { text, id } });
+    typing.replaceWith();
+    r.replies.forEach(simReply);
+    simStatus(r);
+  } catch (e) {
+    typing.replaceWith();
+    simBubble(waFmt('⚠️ ' + e.message), 'in sys');
+  } finally { simBusy = false; $('#sim-t').focus(); }
+}
+async function loadBotSim() {
+  if (!$('#sim-chat').children.length) await simSend('hola');
+}
+$('#sim-f').addEventListener('submit', (e) => { e.preventDefault(); const t = $('#sim-t').value.trim(); if (!t) return; $('#sim-t').value = ''; simSend(t); });
+$('#sim-chat').addEventListener('click', (e) => {
+  const b = e.target.closest('.opt');
+  if (!b || b.closest('.used')) return;
+  simSend(b.dataset.title, b.dataset.id);
+});
+$('#sim-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-say]'); if (b) simSend(b.dataset.say); });
+$('#sim-reset').addEventListener('click', async () => {
+  await api('/api/staff/bot-sim/reset', { method: 'POST' });
+  $('#sim-chat').textContent = '';
+  simSend('hola');
+});

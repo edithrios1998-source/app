@@ -8,9 +8,9 @@ Todos los pagos son **en línea con tarjeta (Stripe)**, por el total al momento 
 
 | Ruta | Para quién | Qué hace |
 |---|---|---|
-| `/` | Clientes | Presentación: botón "Comprar por WhatsApp" (número de *Precios y plazos*), pasos de compra y logotipos de las aerolíneas |
+| `/` | Clientes | Presentación: botón "Comprar por WhatsApp" (número de *Precios y plazos*) con demostración animada del chat, pasos de compra, logotipos de las aerolíneas y preguntas frecuentes |
 | `/reserva` | Clientes | Consulta la reserva con código + apellido, ve el itinerario y los boletos |
-| `/personal` | Agencia | Reservas (consultar, ver pagos, corregir datos, asientos, cancelar), **Pagos** (pagos en línea por fecha y forma de pago, CSV), **Calendario** (salidas, vencimientos y cobros por día), vuelos y horarios, aerolíneas, aeropuertos, precios y plazos, usuarios |
+| `/personal` | Agencia | Reservas (consultar, ver pagos, corregir datos, asientos, cancelar), **Pagos** (pagos en línea por fecha y forma de pago, CSV), **Calendario** (salidas, vencimientos y cobros por día), **Probar bot** (simulador del chat de WhatsApp), vuelos y horarios, aerolíneas, aeropuertos, precios y plazos, usuarios |
 
 ## Reglas principales
 
@@ -57,6 +57,10 @@ Sin `DATABASE_URL` usa una base de datos en memoria (se borra al reiniciar). Las
 El cliente escribe a tu número de WhatsApp y el asistente lo guía: origen → destino → fecha → pasajeros → vuelo → tarifa → datos de cada pasajero → correo → resumen con el total. Al confirmar crea la reserva y manda el **enlace de pago de Stripe por el total** (vence en 1 h). Cuando el pago se confirma, el cliente recibe automáticamente por WhatsApp su confirmación con los números de boleto. También consulta reservas (código + apellido) y permite pagar una pendiente. Comandos: *menú* (empezar de nuevo), *cancelar*, *ayuda*. Las reservas aparecen en el panel con origen "WhatsApp".
 
 Funciona con **Twilio** (recomendado) o con la Cloud API de Meta. Si están las variables de Twilio, se usa Twilio. Con Twilio las opciones llegan como lista numerada y el cliente responde con el número (o escribiendo la opción).
+
+### Probar el bot sin WhatsApp
+
+En el panel, pestaña **Probar bot**, el personal conversa con el asistente en una ventana igual a WhatsApp (botones y listas incluidos). Usa los mismos vuelos, precios y reglas que el bot real, pero **no crea reservas, no cobra y no manda mensajes**: al confirmar muestra lo que recibiría el cliente. Funciona aunque Twilio o Meta aún no estén configurados; cada usuario tiene su propia conversación de prueba (botón ↺ para empezar de nuevo).
 
 ### Activarlo con Twilio
 
