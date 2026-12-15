@@ -10,7 +10,7 @@ Todos los pagos son **en línea con tarjeta (Stripe)**, por el total al momento 
 |---|---|---|
 | `/` | Clientes | Presentación: botón "Comprar por WhatsApp" (número de *Precios y plazos*) con demostración animada del chat, pasos de compra, logotipos de las aerolíneas y preguntas frecuentes |
 | `/reserva` | Clientes | Consulta la reserva con código + apellido, ve el itinerario y los boletos |
-| `/personal` | Agencia | Reservas (consultar, ver pagos, corregir datos, asientos, cancelar), **Pagos** (pagos en línea por fecha y forma de pago, CSV), **Calendario** (salidas, vencimientos y cobros por día), **Probar bot** (simulador del chat de WhatsApp), vuelos y horarios, aerolíneas, aeropuertos, precios y plazos, usuarios |
+| `/personal` | Agencia (no aparece en el menú; se entra directo a la dirección) | Reservas (consultar, ver pagos, corregir datos, asientos, cancelar), **Pagos** (pagos en línea por fecha y forma de pago, CSV), **Calendario** (salidas, vencimientos y cobros por día), **Probar bot** (simulador del chat de WhatsApp), vuelos y horarios, aerolíneas, aeropuertos, precios y plazos, usuarios |
 
 ## Reglas principales
 
