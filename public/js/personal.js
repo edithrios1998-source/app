@@ -328,18 +328,22 @@ function drawQr(num) {
     <div class="row-btns"><a class="btn secondary small" href="/qr/whatsapp.png?descargar=1">Descargar PNG</a><a class="btn secondary small" href="/qr/whatsapp.svg?descargar=1">Descargar SVG</a></div></div>` : '<p class="hint">Guarda el número de WhatsApp para generar tu código QR.</p>';
 }
 
+let waAuto = '';
 async function loadSettings() {
   const s = (await getCat()).settings;
   $('#s-tax').value = Math.round(s.tax_rate * 1000) / 10; $('#s-fee').value = s.service_fee; $('#s-hold').value = s.hold_hours;
   $('#s-std').value = s.seat_std; $('#s-front').value = s.seat_front; $('#s-exit').value = s.seat_exit;
   $('#s-wa').value = s.whatsapp ? '+' + s.whatsapp : '';
+  if (s.whatsapp_auto) $('#s-wa').placeholder = '+' + s.whatsapp + ' (número del bot, automático)';
+  if (s.whatsapp_auto) $('#s-wa').value = '';
+  waAuto = s.whatsapp_auto ? s.whatsapp : '';
   drawQr(s.whatsapp);
   $('#wa-bot-status').innerHTML = cfg.whatsapp_bot ? '<b style="color:var(--ok)">● Bot de ventas por WhatsApp activo.</b> Los clientes pueden buscar, reservar y pagar escribiendo a tu número.' : '<b>○ Bot de ventas por WhatsApp apagado.</b> Se activa al poner las claves de Twilio (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM) en Render; ver README.';
 }
 $('#set-f').addEventListener('submit', async (e) => {
   e.preventDefault();
   try { await api('/api/admin/settings', { method: 'PUT', body: { tax_rate: Number($('#s-tax').value) / 100, service_fee: Number($('#s-fee').value), hold_hours: Number($('#s-hold').value), seat_std: Number($('#s-std').value), seat_front: Number($('#s-front').value), seat_exit: Number($('#s-exit').value),
-    whatsapp: $('#s-wa').value } }); drawQr($('#s-wa').value.replace(/D/g, '')); showMsg($('#set-msg'), 'Guardado. Aplica a reservas nuevas.', 'ok'); }
+    whatsapp: $('#s-wa').value } }); drawQr($('#s-wa').value.replace(/\D/g, '') || waAuto); showMsg($('#set-msg'), 'Guardado. Aplica a reservas nuevas.', 'ok'); }
   catch (ex) { showMsg($('#set-msg'), ex.message); }
 });
 

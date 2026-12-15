@@ -126,8 +126,10 @@ async function getSettings() {
   const s = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   return { tax_rate: Number(s.tax_rate), hold_hours: Number(s.hold_hours), service_fee: Number(s.service_fee),
     seat_std: Number(s.seat_std ?? 8), seat_front: Number(s.seat_front ?? 15), seat_exit: Number(s.seat_exit ?? 20),
-    whatsapp: String(s.whatsapp || '') };
+    // Sin número en el panel, se usa el número del bot de Twilio (si está configurado) para el botón y el código QR.
+    whatsapp: String(s.whatsapp || botNumber()), whatsapp_auto: !s.whatsapp && Boolean(botNumber()) };
 }
+const botNumber = () => (wa.provider() === 'twilio' ? String(process.env.TWILIO_WHATSAPP_FROM || '').replace(/\D/g, '') : '');
 
 async function airportMap() {
   const { rows } = await query('SELECT * FROM airports');
