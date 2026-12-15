@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=17">
+<link rel="stylesheet" href="/styles.css?v=18">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#1747b8">
 </head>
@@ -33,6 +33,7 @@
       <button class="active" data-tab="bookings">Reservas</button>
       <button data-tab="payments">Pagos</button>
       <button data-tab="calendar">Calendario</button>
+      <button data-tab="requests">Solicitudes <span class="badge b-pendiente_pago hidden" id="req-count"></span></button>
       <button data-tab="botsim">Probar bot</button>
       <button data-tab="corrections">Correcciones <span class="badge b-pendiente_pago hidden" id="corr-count"></span></button>
       <button data-tab="routes" class="admin-only">Vuelos y horarios</button>
@@ -80,6 +81,17 @@
         <div id="cal-grid" style="margin-top:12px"></div>
       </div>
       <div class="card" id="cal-day" style="margin-top:16px"></div>
+    </section>
+
+    <section data-pane="requests" class="hidden">
+      <div class="card">
+        <div class="modal-head" style="flex-wrap:wrap;gap:10px">
+          <div><h2 style="margin:0">Solicitudes de WhatsApp</h2>
+            <p class="muted small-txt" style="margin:4px 0 0">Mientras el pago en línea no esté activo, el bot guarda aquí las compras que confirman los clientes. Escríbeles para confirmar disponibilidad y completar la venta.</p></div>
+          <select id="rq-s" aria-label="Estado"><option value="nueva">Nuevas</option><option value="atendida">Atendidas</option><option value="descartada">Descartadas</option></select>
+        </div>
+        <div id="rq-list" style="margin-top:14px"><div class="muted">Cargando…</div></div>
+      </div>
     </section>
 
     <section data-pane="botsim" class="hidden">
@@ -212,7 +224,7 @@
 </main>
 <div class="modal-bg hidden" id="modal"><div class="modal" id="mb"></div></div>
 
-<script src="/common.js?v=17"></script>
-<script src="/js/personal.js?v=17"></script>
+<script src="/common.js?v=18"></script>
+<script src="/js/personal.js?v=18"></script>
 </body>
 </html>

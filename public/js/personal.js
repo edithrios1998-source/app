@@ -15,6 +15,7 @@ async function boot() {
   $('#fs').innerHTML = '<option value="">Todos los estados</option>' + Object.entries(cfg.statuses).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
   loadBookings();
   refreshCorrCount().catch(() => {});
+  refreshReqCount().catch(() => {});
 }
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const goTab = (name) => $(`.tabs button[data-tab="${name}"]`).click();
@@ -30,7 +31,7 @@ $$('.tabs button').forEach((b) => b.addEventListener('click', () => {
   const pane = $(`[data-pane="${b.dataset.tab}"]`);
   $$('.pane-err', pane).forEach((x) => x.remove());
   pane.setAttribute('aria-busy', 'true');
-  Promise.resolve(({ bookings: loadBookings, payments: loadPayments, calendar: loadCalendar, botsim: loadBotSim, corrections: loadCorrections, routes: loadRoutes, catalog: loadCatalog, settings: loadSettings, users: loadUsers })[b.dataset.tab]())
+  Promise.resolve(({ bookings: loadBookings, payments: loadPayments, calendar: loadCalendar, requests: loadRequests, botsim: loadBotSim, corrections: loadCorrections, routes: loadRoutes, catalog: loadCatalog, settings: loadSettings, users: loadUsers })[b.dataset.tab]())
     .catch((e) => {
       if (/Inicia sesión/.test(e.message)) return location.reload();
       pane.insertAdjacentHTML('afterbegin', `<div class="alert error pane-err">${icon('info', 'ico-sm')}<span>No se pudo cargar: ${esc(e.message)} <button type="button" class="linkbtn" data-retry>Reintentar</button></span></div>`);
@@ -423,3 +424,42 @@ $('#sim-reset').addEventListener('click', async () => {
   $('#sim-chat').textContent = '';
   simSend('hola');
 });
+
+// ----- solicitudes del bot (sin pago en línea) -----
+const RQ_STATUS = { nueva: ['Nueva', 'b-pendiente_pago'], atendida: ['Atendida', 'b-emitido'], descartada: ['Descartada', 'b-cancelado'] };
+async function refreshReqCount() {
+  const r = await api('/api/staff/requests?status=nueva');
+  const el = $('#req-count');
+  el.textContent = r.nuevas; el.classList.toggle('hidden', !r.nuevas);
+  return r;
+}
+$('#rq-s').addEventListener('change', loadRequests);
+async function loadRequests() {
+  const st = $('#rq-s').value;
+  const r = await api('/api/staff/requests?status=' + st);
+  const el = $('#req-count'); el.textContent = r.nuevas; el.classList.toggle('hidden', !r.nuevas);
+  $('#rq-list').innerHTML = r.items.length ? r.items.map((q) => {
+    const hello = `Hola ${q.contact_name.split(' ')[0]}, te escribimos de VuelaLatino por tu solicitud ${q.id}: ${q.fromCity} → ${q.toCity} el ${dDate(q.date)} (vuelo ${q.flight.flight_no}).`;
+    return `<div class="pax-card" data-id="${q.id}">
+      <div class="modal-head" style="flex-wrap:wrap;gap:8px">
+        <h4 style="margin:0"><span class="n">${q.id}</span> ${esc(q.contact_name)} <span class="badge ${RQ_STATUS[q.status][1]}">${RQ_STATUS[q.status][0]}</span></h4>
+        <span class="muted small-txt">${dt(q.created_at)}</span>
+      </div>
+      <p style="margin:8px 0 4px"><b>${esc(q.fromCity)} (${esc(q.from)}) → ${esc(q.toCity)} (${esc(q.to)})</b> · ${esc(dLong(q.date))} · ${esc(q.flight.dep)} → ${esc(q.flight.arr)}${q.flight.off > 0 ? ' (+1)' : ''} · ${esc(q.flight.flight_no)} ${esc(q.flight.airline || '')}</p>
+      <p class="small-txt" style="margin:0 0 8px">Tarifa <b>${esc(q.fare.name)}</b> · ${q.pax} pasajero${q.pax > 1 ? 's' : ''} · Total estimado <b>${q.total === null ? '—' : usd(q.total)} USD</b>${q.flight.intl ? ' · <b>Internacional</b> (pasaporte)' : ''}</p>
+      <table><thead><tr><th>Pasajero</th><th>Nacimiento</th><th>Nacionalidad</th><th>Documento</th></tr></thead><tbody>
+        ${q.passengers.map((p) => `<tr><td>${esc(p.first_name)} ${esc(p.last_name)}</td><td>${esc(p.birth_date)}</td><td>${esc(p.nationality)}</td><td>${esc(p.doc_type)} ${esc(p.doc_number)}</td></tr>`).join('')}
+      </tbody></table>
+      <p class="small-txt" style="margin:10px 0 0">📱 <b>+${esc(q.phone)}</b>${q.email ? ` · ✉️ ${esc(q.email)}` : ''}${q.note ? ` · Nota: ${esc(q.note)}` : ''}${q.attended_by ? ` · ${esc(RQ_STATUS[q.status][0])} por ${esc(q.attended_by)} ${dt(q.attended_at)}` : ''}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <a class="btn wa small" href="${esc(waLink(q.phone, hello))}" target="_blank" rel="noopener">${WA_ICON} Escribir por WhatsApp</a>
+        ${q.status === 'nueva' ? '<button class="small" data-st="atendida">Marcar atendida</button><button class="small secondary" data-st="descartada">Descartar</button>' : '<button class="small secondary" data-st="nueva">Volver a nuevas</button>'}
+      </div>
+      <div class="alert error hidden" data-k="err"></div>
+    </div>`;
+  }).join('') : `<div class="empty">No hay solicitudes ${({ nueva: 'nuevas', atendida: 'atendidas', descartada: 'descartadas' })[st]}.</div>`;
+  $$('#rq-list .pax-card').forEach((card) => $$('[data-st]', card).forEach((btn) => btn.onclick = async () => {
+    try { await api('/api/staff/requests/' + card.dataset.id + '/status', { method: 'POST', body: { status: btn.dataset.st } }); loadRequests(); }
+    catch (e) { showMsg($('[data-k=err]', card), e.message); }
+  }));
+}
