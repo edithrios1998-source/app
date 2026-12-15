@@ -1157,6 +1157,13 @@ const bot = createBot({
   },
   baseUrl: () => (process.env.PUBLIC_URL || `http://localhost:${PORT}`).replace(/\/$/, ''),
   DOC_TYPES, MAX_PAX, todayStr, addDays, daysBetween, isDate, HttpError,
+  paymentsOn: payments.enabled,
+  saveRequest: async (r) => {
+    const { rows } = await query('INSERT INTO bot_requests (phone, contact_name, email, data, total) VALUES ($1,$2,$3,$4,$5) RETURNING id',
+      [r.phone, r.contact_name.slice(0, 120), r.email || null, JSON.stringify(r.data), r.total]);
+    console.log(`[whatsapp] solicitud ${rows[0].id} guardada (…${String(r.phone).slice(-4)})`);
+    return rows[0].id;
+  },
 });
 
 // Verificación del webhook al configurarlo en Meta (GET con hub.challenge).
@@ -1217,10 +1224,33 @@ app.post('/api/staff/bot-sim/reset', requireStaff, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// Solicitudes que deja el bot cuando no hay pago en línea (pestaña "Solicitudes" del panel).
+const REQ_STATUS = ['nueva', 'atendida', 'descartada'];
+app.get('/api/staff/requests', requireStaff, wrap(async (req, res) => {
+  const st = REQ_STATUS.includes(req.query.status) ? req.query.status : 'nueva';
+  const [{ rows }, { rows: cnt }] = await Promise.all([
+    query('SELECT * FROM bot_requests WHERE status = $1 ORDER BY id DESC LIMIT 200', [st]),
+    query("SELECT COUNT(*)::int AS n FROM bot_requests WHERE status = 'nueva'"),
+  ]);
+  res.json({ nuevas: Number(cnt[0].n), items: rows.map((r) => ({ id: r.id, phone: r.phone, contact_name: r.contact_name, email: r.email,
+    total: r.total === null ? null : Number(r.total), status: r.status, note: r.note, attended_by: r.attended_by, attended_at: r.attended_at,
+    created_at: r.created_at, ...JSON.parse(r.data) })) });
+}));
+app.post('/api/staff/requests/:id/status', requireStaff, wrap(async (req, res) => {
+  const status = String(req.body?.status || '');
+  if (!REQ_STATUS.includes(status)) throw new HttpError(400, 'Estado inválido.');
+  const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 300) : null;
+  const done = status !== 'nueva';
+  const { rowCount } = await query('UPDATE bot_requests SET status = $1, note = COALESCE($2, note), attended_by = $3, attended_at = $4 WHERE id = $5',
+    [status, note || null, done ? req.session.user.name : null, done ? new Date() : null, Number(req.params.id) || 0]);
+  if (!rowCount) throw new HttpError(404, 'Solicitud no encontrada.');
+  res.json({ ok: true });
+}));
+
 // Respaldo: descarga todas las tablas en JSON (sin contraseñas). Solo administradores.
 app.get('/api/admin/backup', requireAdmin, wrap(async (req, res) => {
   const tables = ['settings', 'airports', 'airlines', 'routes', 'bookings', 'segments', 'passengers', 'seat_assignments',
-    'payments', 'correction_requests', 'booking_events'];
+    'payments', 'correction_requests', 'booking_events', 'bot_requests'];
   const data = { created_at: new Date().toISOString(), app: 'VuelaLatino', tables: {} };
   for (const t of tables) data.tables[t] = (await query(`SELECT * FROM ${t} ORDER BY 1`)).rows;
   data.tables.users = (await query('SELECT id, username, name, role, active, created_at FROM users ORDER BY id')).rows;

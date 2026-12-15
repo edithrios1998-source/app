@@ -58,6 +58,10 @@ El cliente escribe a tu número de WhatsApp y el asistente lo guía: origen → 
 
 Funciona con **Twilio** (recomendado) o con la Cloud API de Meta. Si están las variables de Twilio, se usa Twilio. Con Twilio las opciones llegan como lista numerada y el cliente responde con el número (o escribiendo la opción).
 
+### Sin pago en línea: solicitudes
+
+Si Stripe aún no está configurado, el bot funciona igual hasta el resumen, pero en lugar de cobrar ofrece **Enviar solicitud**: guarda los datos del vuelo, la tarifa, los pasajeros y el número de WhatsApp en la pestaña **Solicitudes** del panel y le dice al cliente que un asesor le escribirá. Desde ahí la agencia abre el chat con el cliente y marca la solicitud como atendida o descartada. En cuanto se ponen las claves de Stripe, el bot vuelve a cobrar al confirmar.
+
 ### Probar el bot sin WhatsApp
 
 En el panel, pestaña **Probar bot**, el personal conversa con el asistente en una ventana igual a WhatsApp (botones y listas incluidos). Usa los mismos vuelos, precios y reglas que el bot real, pero **no crea reservas, no cobra y no manda mensajes**: al confirmar muestra lo que recibiría el cliente. Funciona aunque Twilio o Meta aún no estén configurados; cada usuario tiene su propia conversación de prueba (botón ↺ para empezar de nuevo).

@@ -176,6 +176,11 @@ async function init() {
   // Conversaciones del bot de WhatsApp (estado por número).
   await query(`CREATE TABLE IF NOT EXISTS wa_sessions (
     phone TEXT PRIMARY KEY, state TEXT NOT NULL, data TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+  // Solicitudes del bot cuando no hay pago en línea: la agencia contacta al cliente para completar la compra.
+  await query(`CREATE TABLE IF NOT EXISTS bot_requests (
+    id SERIAL PRIMARY KEY, phone TEXT NOT NULL, contact_name TEXT NOT NULL, email TEXT, data TEXT NOT NULL,
+    total NUMERIC, status TEXT NOT NULL DEFAULT 'nueva', note TEXT, attended_by TEXT, attended_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
 
   const count = async (t) => Number((await query(`SELECT COUNT(*)::int AS n FROM ${t}`)).rows[0].n);
   if (!(await count('airports'))) {

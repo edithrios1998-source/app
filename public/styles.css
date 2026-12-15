@@ -746,3 +746,6 @@ footer a, footer .legal a { color: #fff; }
 @media (prefers-reduced-motion: reduce) { .msg .bubble { animation: none; opacity: 1; transform: none; } .typing i { animation: none; } }
 .wa-steps .st-ico { color: #fff; }
 @media (max-width: 760px) { .hero .hero-copy h1 { max-width: calc(100% - 96px); } }
+.btn.small, a.btn.small { padding: 7px 12px; font-size: .84rem; border-radius: 8px; }
+.btn.small .ico { width: 16px; height: 16px; }
+#rq-s { width: auto; min-width: 180px; }

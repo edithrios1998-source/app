@@ -72,7 +72,7 @@ function createBot(d) {
   const airportTxt = (a) => `${a.city} (${a.code})`;
 
   // ---------- pantallas ----------
-  const menu = (to, intro = '') => wa.buttons(to, `${intro}${intro ? '\n\n' : ''}✈️ *VuelaLatino*\n¡Hola! Soy el asistente de VuelaLatino. Te ayudo a encontrar tu vuelo y pagarlo aquí mismo.\n\n¿Qué quieres hacer?`,
+  const menu = (to, intro = '') => wa.buttons(to, `${intro}${intro ? '\n\n' : ''}✈️ *VuelaLatino*\n¡Hola! Soy el asistente de VuelaLatino. Te ayudo a encontrar tu vuelo${d.paymentsOn() ? ' y pagarlo aquí mismo' : ' y apartar tu lugar con un asesor'}.\n\n¿Qué quieres hacer?`,
     [{ id: 'menu:buscar', title: 'Buscar vuelos' }, { id: 'menu:reserva', title: 'Mi reserva' }, { id: 'menu:ayuda', title: 'Ayuda' }]);
 
   async function askOrigin(to) {
@@ -133,8 +133,8 @@ function createBot(d) {
     const sub = fare.price * data.pax, taxes = sub * st.tax_rate + st.service_fee * data.pax, total = Math.round((sub + taxes) * 100) / 100;
     data.total = total;
     const base = d.baseUrl();
-    return wa.buttons(to, `📋 *Revisa tu reserva*\n\n✈️ ${data.fromCity} → ${data.toCity}\n📅 ${day(data.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}\n🕑 ${data.flight.dep} → ${data.flight.arr} · ${data.flight.flight_no}\n🎫 Tarifa ${fare.name}\n\n👥 ${data.passengers.map((p) => `${p.first_name} ${p.last_name}`).join('\n👥 ')}\n✉️ ${data.email}\n\n💳 *Total: ${usd(total)} USD* (impuestos y cargos incluidos)\n\nAl confirmar aceptas los términos de uso (${base}/terminos) y el aviso de privacidad (${base}/privacidad). Se cobra el total al pagar.`,
-      [{ id: 'ok', title: 'Confirmar y pagar' }, { id: 'menu:cancelar', title: 'Cancelar' }]);
+    return wa.buttons(to, `📋 *Revisa tu reserva*\n\n✈️ ${data.fromCity} → ${data.toCity}\n📅 ${day(data.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}\n🕑 ${data.flight.dep} → ${data.flight.arr} · ${data.flight.flight_no}\n🎫 Tarifa ${fare.name}\n\n👥 ${data.passengers.map((p) => `${p.first_name} ${p.last_name}`).join('\n👥 ')}\n✉️ ${data.email}\n\n💳 *Total: ${usd(total)} USD* (impuestos y cargos incluidos)\n\nAl confirmar aceptas los términos de uso (${base}/terminos) y el aviso de privacidad (${base}/privacidad). ${d.paymentsOn() ? 'Se cobra el total al pagar.' : 'Un asesor te escribirá para confirmar disponibilidad y completar tu compra.'}`,
+      [{ id: 'ok', title: d.paymentsOn() ? 'Confirmar y pagar' : 'Enviar solicitud' }, { id: 'menu:cancelar', title: 'Cancelar' }]);
   }
   function bookingStatusMsg(b) {
     const segs = b.segments.map((s) => `✈️ ${s.origin} → ${s.destination} · ${day(s.date)} · ${s.dep_time} · ${s.flight_no}`).join('\n');
@@ -276,8 +276,21 @@ function createBot(d) {
       }
 
       case 'confirm': {
-        if (id !== 'ok' && !/^(si|sí|confirmar|confirmo|ok)/.test(nt)) return wa.buttons(to, '¿Confirmamos tu reserva?', [{ id: 'ok', title: 'Confirmar y pagar' }, { id: 'menu:cancelar', title: 'Cancelar' }]);
+        if (id !== 'ok' && !/^(si|sí|confirmar|confirmo|ok|enviar)/.test(nt)) return wa.buttons(to, '¿Confirmamos tu reserva?', [{ id: 'ok', title: d.paymentsOn() ? 'Confirmar y pagar' : 'Enviar solicitud' }, { id: 'menu:cancelar', title: 'Cancelar' }]);
         const p1 = data.passengers[0];
+        if (!d.paymentsOn()) {
+          // Modo sin cobro (Stripe aún no configurado): se guarda la solicitud y la agencia contacta al cliente.
+          const st = await d.getSettings();
+          const sub = data.fare.price * data.pax;
+          const total = Math.round((sub + sub * st.tax_rate + st.service_fee * data.pax) * 100) / 100;
+          await saveSession(phone, 'menu', {});
+          if (wa.isSim()) return wa.text(to, `🧪 *Simulación:* aquí se guardaría la solicitud en la pestaña *Solicitudes* del panel y el cliente recibiría:\n\n✅ *¡Solicitud recibida!* Un asesor te escribirá por aquí en breve para confirmar disponibilidad y completar tu compra (total estimado ${usd(total)} USD).`);
+          const id = await d.saveRequest({ phone, contact_name: `${p1.first_name} ${p1.last_name}`, email: data.email, total,
+            data: { from: data.from, fromCity: data.fromCity, to: data.to, toCity: data.toCity, date: data.date, pax: data.pax,
+              flight: { route_id: data.flight.route_id, flight_no: data.flight.flight_no, airline: data.flight.airline, dep: data.flight.dep, arr: data.flight.arr, off: data.flight.off, intl: data.flight.intl },
+              fare: { code: data.fare.code, name: data.fare.name, price: data.fare.price }, passengers: data.passengers } });
+          return wa.text(to, `✅ *¡Solicitud recibida!* (folio ${id})\n\n✈️ ${data.fromCity} → ${data.toCity} · ${day(data.date)} · ${data.flight.dep} · ${data.flight.flight_no}\n💳 Total estimado: ${usd(total)} USD\n\nUn asesor te escribirá por aquí en breve para confirmar disponibilidad y completar tu compra. ¡Gracias! 🙌`);
+        }
         if (wa.isSim()) {
           // En el simulador no se crea la reserva ni se cobra: se muestra lo que recibiría el cliente.
           const st = await d.getSettings();
