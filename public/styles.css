@@ -749,3 +749,17 @@ footer a, footer .legal a { color: #fff; }
 .btn.small, a.btn.small { padding: 7px 12px; font-size: .84rem; border-radius: 8px; }
 .btn.small .ico { width: 16px; height: 16px; }
 #rq-s { width: auto; min-width: 180px; }
+
+/* Selector de idioma ES / EN */
+header.top .wrap > .logo{margin-right:auto}
+.lang-sw{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--surface-2,#eef2f8);margin-left:10px;flex-shrink:0}
+.lang-sw button{all:unset;cursor:pointer;font-size:.78rem;font-weight:700;letter-spacing:.04em;padding:6px 10px;border-radius:999px;color:var(--ink-2,#4a5568);line-height:1}
+.lang-sw button[aria-pressed="true"]{background:#fff;color:var(--brand,#1747b8);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.lang-sw button:focus-visible{outline:2px solid var(--brand,#1747b8);outline-offset:2px}
+@media print{.lang-sw{display:none}}
+.lang-sw button, .lang-sw button:hover { background: transparent !important; background-image: none !important; box-shadow: none !important; filter: none !important; transform: none !important; color: var(--ink-2, #4a5568) !important; min-height: 0 !important; width: auto !important; border: 0 !important; }
+.lang-sw button[aria-pressed="true"] { background: #fff !important; color: var(--brand, #1747b8) !important; box-shadow: 0 1px 3px rgba(16,24,40,.14) !important; }
+@media (max-width: 760px) {
+  nav.main:not(.open) { display: none; }
+  .lang-sw { margin-left: 0; }
+}

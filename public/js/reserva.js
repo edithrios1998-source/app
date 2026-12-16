@@ -2,7 +2,10 @@ renderHeader('/reserva');
 const qs = new URLSearchParams(location.search);
 if (qs.get('code')) $('#code').value = qs.get('code');
 
+let shown = null; // última reserva mostrada, para volver a dibujarla al cambiar de idioma (fechas y montos)
+document.addEventListener('langchange', () => { if (shown) render(...shown); });
 function render(b, lastName, banner = '') {
+  shown = [b, lastName, banner];
   const canFix = lastName && ['pendiente_pago', 'emitido'].includes(b.status);
   const future = b.segments.some((s) => s.date >= new Date().toISOString().slice(0, 10));
   $('#res').innerHTML = banner + bookingHtml(b) + (canFix && future ? `
