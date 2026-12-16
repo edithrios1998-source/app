@@ -10,7 +10,10 @@ Todos los pagos son **en línea con tarjeta (Stripe)**, por el total al momento 
 |---|---|---|
 | `/` | Clientes | Presentación: botón "Comprar por WhatsApp" (número de *Precios y plazos*) con demostración animada del chat, pasos de compra, logotipos de las aerolíneas y preguntas frecuentes |
 | `/reserva` | Clientes | Consulta la reserva con código + apellido, ve el itinerario y los boletos |
+| `/privacidad`, `/terminos` | Clientes | Aviso de privacidad y términos de uso |
 | `/personal` | Agencia (no aparece en el menú; se entra directo a la dirección) | Reservas (consultar, ver pagos, corregir datos, asientos, cancelar), **Pagos** (pagos en línea por fecha y forma de pago, CSV), **Calendario** (salidas, vencimientos y cobros por día), **Probar bot** (simulador del chat de WhatsApp), vuelos y horarios, aerolíneas, aeropuertos, precios y plazos, usuarios |
+
+**Idioma (español / inglés):** el sitio público tiene un selector **ES | EN** en el encabezado. Los textos se escriben en español y `public/i18n.js` los traduce al inglés con un diccionario (y patrones para textos con fechas o montos); al agregar un texto nuevo al sitio público, agrega su traducción ahí. La elección se guarda en el navegador y también se puede abrir directo con `?lang=en`. En inglés, el botón de WhatsApp abre el chat con "Hello" (el bot lo entiende), pero el bot responde en español. El panel `/personal` queda solo en español.
 
 ## Reglas principales
 

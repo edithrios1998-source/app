@@ -2,10 +2,12 @@
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const usd = (n) => '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const usd0 = (n) => '$' + Math.round(Number(n)).toLocaleString('es-MX');
-const dt = (d) => new Date(d).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
-const dDate = (s, opts = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(s + 'T12:00:00Z').toLocaleDateString('es-MX', { ...opts, timeZone: 'UTC' });
+// Formato de fechas y montos según el idioma elegido (el panel interno siempre en español).
+const LOC = () => (window.I18N && window.I18N.lang === 'en' ? 'en-US' : 'es-MX');
+const usd = (n) => '$' + Number(n).toLocaleString(LOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usd0 = (n) => '$' + Math.round(Number(n)).toLocaleString(LOC());
+const dt = (d) => new Date(d).toLocaleString(LOC(), { dateStyle: 'medium', timeStyle: 'short' });
+const dDate = (s, opts = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(s + 'T12:00:00Z').toLocaleDateString(LOC(), { ...opts, timeZone: 'UTC' });
 const dLong = (s) => dDate(s, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const dur = (m) => `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`;
 const addDays = (s, n) => new Date(Date.parse(s + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
@@ -37,6 +39,7 @@ function renderHeader(active) {
   h.innerHTML = `<div class="wrap">
     <a class="logo" href="/" aria-label="VuelaLatino, inicio"><img src="/favicon.svg" alt="" width="36" height="36"><span>Vuela<b>Latino</b></span></a>
     <nav class="main" id="mainnav">${links.map(([href, t]) => `<a href="${href}" class="${active === href ? 'on' : ''}">${t}</a>`).join('')}</nav>
+    ${window.I18N ? '<div class="lang-sw" role="group" aria-label="Idioma" data-no-i18n><button type="button" data-lang="es" lang="es" title="Español">ES</button><button type="button" data-lang="en" lang="en" title="English">EN</button></div>' : ''}
     <button class="secondary small menu-btn" id="menubtn" aria-label="Menú">${icon('menu', 'ico-sm')}</button>
   </div>`;
   document.body.prepend(h);
@@ -45,6 +48,7 @@ function renderHeader(active) {
     $('#menubtn').setAttribute('aria-expanded', String(open));
   });
   if (active !== '/personal') mountWhatsApp();
+  if (window.I18N) $$('.lang-sw button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === window.I18N.lang)));
   const f = $('footer .wrap');
   if (f) f.insertAdjacentHTML('beforeend', '<span class="legal">Contacto: <a href="mailto:vuelalatino@yahoo.com">vuelalatino@yahoo.com</a> · <a href="/privacidad">Aviso de privacidad</a> · <a href="/terminos">Términos de uso</a></span>');
 }
@@ -378,20 +382,27 @@ let configPromise = null;
 const getConfig = () => (configPromise = configPromise || api('/api/config'));
 const WA_DEFAULT = 'Hola VuelaLatino, quiero información sobre un vuelo.';
 // Botón flotante "Escríbenos por WhatsApp" (solo si la agencia configuró su número).
+// Texto del mensaje de WhatsApp en el idioma elegido (el bot entiende "Hola" y "Hello").
+const waText = (s) => (window.I18N ? window.I18N.t(s) : s);
+let waCurrent = WA_DEFAULT;
 function mountWhatsApp(text = WA_DEFAULT) {
+  waCurrent = text;
   getConfig().then((c) => {
     if (!c.whatsapp || $('#wa-fab')) return;
-    document.body.insertAdjacentHTML('beforeend', `<a id="wa-fab" class="wa-fab no-print" href="${esc(waLink(c.whatsapp, text))}" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">${WA_ICON}<span>Escríbenos por WhatsApp</span></a>`);
+    document.body.insertAdjacentHTML('beforeend', `<a id="wa-fab" class="wa-fab no-print" href="${esc(waLink(c.whatsapp, waText(text)))}" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">${WA_ICON}<span>Escríbenos por WhatsApp</span></a>`);
     const f = $('footer .legal');
-    if (f) f.insertAdjacentHTML('afterbegin', `WhatsApp: <a href="${esc(waLink(c.whatsapp, text))}" target="_blank" rel="noopener">+${esc(waDigits(c.whatsapp))}</a> · `);
+    if (f) f.insertAdjacentHTML('afterbegin', `WhatsApp: <a href="${esc(waLink(c.whatsapp, waText(text)))}" target="_blank" rel="noopener">+${esc(waDigits(c.whatsapp))}</a> · `);
   }).catch(() => {});
 }
 function setWhatsAppText(text) {
-  getConfig().then((c) => { if (c.whatsapp && $('#wa-fab')) $('#wa-fab').href = waLink(c.whatsapp, text); }).catch(() => {});
+  waCurrent = text;
+  getConfig().then((c) => { if (c.whatsapp && $('#wa-fab')) $('#wa-fab').href = waLink(c.whatsapp, waText(text)); }).catch(() => {});
 }
+document.addEventListener('langchange', () => setWhatsAppText(waCurrent));
 // Texto para compartir una reserva (sin datos personales: con el código solo no se puede abrir).
 function bookingShareText(b) {
   const lines = b.segments.map((s) => `✈ ${s.origin} → ${s.destination} · ${dDate(s.date)} · ${s.dep_time} · ${s.flight_no}`);
+  if (window.I18N && window.I18N.lang === 'en') return `My flight booking with VuelaLatino\nCode: ${b.code}\n${lines.join('\n')}\nView it at ${location.origin}/reserva?code=${b.code}&lang=en`;
   return `Mi reserva de vuelo en VuelaLatino\nCódigo: ${b.code}\n${lines.join('\n')}\nConsúltala en ${location.origin}/reserva?code=${b.code}`;
 }
 const shareWaButton = (b) => `<a class="btn wa" href="${esc(waLink('', bookingShareText(b)))}" target="_blank" rel="noopener">${WA_ICON} Compartir por WhatsApp</a>`;
